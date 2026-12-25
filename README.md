@@ -21,9 +21,43 @@ I also worked with **ROS** to a limited extent. Mechanical design, power electro
 
 **Tools:** Raspberry Pi, Arduino, camera, LiDAR, RFID, UART, PWM
 
+## Arduino code
+
+[`arduino/vehicle_controller/vehicle_controller.ino`](arduino/vehicle_controller/vehicle_controller.ino) drives the motors, reads the sensors and handles the safety functions. It receives commands from the Raspberry Pi over serial (9600 baud). Code comments are in Turkish.
+
+- **Motor control:** PWM from -255 to 255 for each wheel, with a 1.5 ms dead time when the direction changes
+- **Emergency stop:** the button stops both motors and turns the buzzer on
+- **Connection loss:** the motors stop if no message arrives for 2 seconds
+- **Reverse warning:** the buzzer turns on and off every 500 ms while both wheels run backwards
+- **IMU:** acceleration from the ADXL345 and angular rate from the ITG3200 over I2C
+
+### Serial messages
+
+| Direction | Message | Meaning |
+| --- | --- | --- |
+| To Arduino | `<1>` | Request the sensor data |
+| To Arduino | `<2,right,left,buzzer>` | Set the PWM of the two wheels and the buzzer |
+| From Arduino | `1,voltage,crashed,emergency,ax,ay,az,gx,gy,gz` | Reply to both messages. `voltage` is the raw ADC reading, and `emergency` is 0 while the button is pressed |
+
+### Pins
+
+| Pin | Connection |
+| --- | --- |
+| 11, 10 | Right motor, forward and reverse PWM |
+| 6, 5 | Left motor, forward and reverse PWM |
+| 2 | Buzzer |
+| 3, 4 | Emergency stop and reset buttons |
+| 7 | Crash sensor (reading disabled in this version) |
+| 8, 9 | Warning LEDs |
+| A0 | Battery voltage |
+
+The encoder, QTR line sensor and MPU6050 parts are commented out in this version.
+
+**Build:** open the sketch in the Arduino IDE, select **Arduino Mega 2560** and install the **Adafruit ADXL345** library with its dependencies.
+
 ## System design
 
-The sections below come from the team's Project Detail Report of June 2025, before the vehicle was built, so some parts may differ from the final vehicle. The report describes it as an AGV (automated guided vehicle) that moves crates between stations on a roller frame, based on the karakuri principle: the load slides by its own weight, without an extra actuator.
+The sections below come from the team's Project Detail Report of June 2025, before the vehicle was built, so some parts differ from the final vehicle. For example, the report gives the motor PWM signals to an STM32, while in the code above the Arduino generates them. The report describes it as an AGV (automated guided vehicle) that moves crates between stations on a roller frame, based on the karakuri principle: the load slides by its own weight, without an extra actuator.
 
 ![System block diagram](docs/system-block-diagram.png)
 
